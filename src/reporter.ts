@@ -3,24 +3,20 @@ import Table from 'cli-table3';
 import * as path from 'path';
 import { AnalysisResult, DeadProp } from './types';
 
-// ── JSON ─────────────────────────────────────────────────────────────────────
-
 export function printJson(result: AnalysisResult): void {
   process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 }
 
-// ── Table / human-readable ───────────────────────────────────────────────────
-
-export function printTable(result: AnalysisResult, cwd: string): void {
+export function printTable(
+  result: AnalysisResult,
+  cwd: string,
+  showBlame: boolean,
+): void {
   const { deadProps, totalComponents, totalPropsChecked, scannedFiles, skippedComponents } =
     result;
 
-  // Header summary
   console.log('');
-  console.log(
-    chalk.bold('prop-drift') +
-      chalk.dim(' — dead props detector'),
-  );
+  console.log(chalk.bold('prop-drift') + chalk.dim(' — dead props detector'));
   console.log(
     chalk.dim(
       `Scanned ${scannedFiles} files · ${totalComponents} components · ${totalPropsChecked} props`,
@@ -41,7 +37,7 @@ export function printTable(result: AnalysisResult, cwd: string): void {
     return;
   }
 
-  // Group by component for cleaner output
+  // Group by component
   const byComponent = new Map<string, DeadProp[]>();
   for (const dp of deadProps) {
     const key = `${dp.component}:${dp.componentFile}`;
@@ -49,10 +45,8 @@ export function printTable(result: AnalysisResult, cwd: string): void {
     byComponent.get(key)!.push(dp);
   }
 
-  const hasBlame = deadProps.some((dp) => dp.gitBlame !== undefined);
-
   const headers = ['Component', 'Prop', 'Type', 'Optional', 'Defined at'];
-  if (hasBlame) headers.push('Last commit', 'Author');
+  if (showBlame) headers.push('Last commit', 'Author');
 
   const table = new Table({
     head: headers.map((h) => chalk.cyan(h)),
@@ -74,23 +68,22 @@ export function printTable(result: AnalysisResult, cwd: string): void {
         chalk.dim(`${relPropFile}:${dp.propLine}`),
       ];
 
-      if (hasBlame) {
+      if (showBlame) {
         if (dp.gitBlame) {
           row.push(
             chalk.dim(dp.gitBlame.hash) + '\n' + chalk.dim(dp.gitBlame.summary.slice(0, 40)),
             chalk.dim(dp.gitBlame.author) + '\n' + chalk.dim(dp.gitBlame.date),
           );
         } else {
-          row.push(chalk.dim('—'), chalk.dim('—'));
+          row.push(chalk.dim('not committed'), chalk.dim('—'));
         }
       }
 
       table.push(row);
     });
 
-    // Separator row (component location)
     table.push([
-      { colSpan: hasBlame ? 7 : 5, content: chalk.dim(`  → ${relFile}:${first.componentLine}`) },
+      { colSpan: showBlame ? 7 : 5, content: chalk.dim(`  → ${relFile}:${first.componentLine}`) },
     ]);
   }
 
@@ -98,19 +91,7 @@ export function printTable(result: AnalysisResult, cwd: string): void {
   console.log('');
   console.log(
     chalk.red(`✖ ${deadProps.length} dead prop${deadProps.length === 1 ? '' : 's'} found`) +
-      chalk.dim(
-        ` across ${byComponent.size} component${byComponent.size === 1 ? '' : 's'}`,
-      ),
+      chalk.dim(` across ${byComponent.size} component${byComponent.size === 1 ? '' : 's'}`),
   );
   console.log('');
-}
-
-export function printSummaryLine(result: AnalysisResult): void {
-  if (result.deadProps.length === 0) {
-    console.error(chalk.green('prop-drift: no dead props found'));
-  } else {
-    console.error(
-      chalk.red(`prop-drift: ${result.deadProps.length} dead prop(s) found`),
-    );
-  }
 }

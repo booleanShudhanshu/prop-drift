@@ -20,9 +20,11 @@
     "build": "tsc && chmod +x dist/cli.js",
     "prepare": "npm run build",
     "dev": "ts-node src/cli.ts",
+    "test": "ts-node --project tsconfig.test.json test/index.ts",
     "check": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json",
-    "check:blame": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json --blame",
-    "check:json": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json --json"
+    "check:blame": "npm run check -- --blame",
+    "check:json": "npm run check -- --json",
+    "check:ci": "npm run check -- --fail-on-dead"
   },
   "files": [
     "dist",
@@ -32,12 +34,12 @@
     "chalk": "^4.1.2",
     "cli-table3": "^0.6.3",
     "commander": "^11.1.0",
-    "ts-morph": "^21.0.1"
+    "ts-morph": "^21.0.1",
+    "typescript": "^5.3.3"
   },
   "devDependencies": {
     "@types/node": "^20.19.41",
-    "ts-node": "^10.9.2",
-    "typescript": "^5.3.3"
+    "ts-node": "^10.9.2"
   },
   "engines": {
     "node": ">=16"

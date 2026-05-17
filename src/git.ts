@@ -1,4 +1,4 @@
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 import * as path from 'path';
 import { GitBlameInfo } from './types';
 
@@ -12,9 +12,11 @@ export function getBlame(
   cwd: string,
 ): GitBlameInfo | undefined {
   try {
-    // --porcelain gives machine-readable output
-    const output = execSync(
-      `git blame --porcelain -L ${line},${line} -- ${JSON.stringify(path.relative(cwd, filePath))}`,
+    const relPath = path.relative(cwd, filePath);
+    // Use execFileSync with an args array to avoid shell injection
+    const output = execFileSync(
+      'git',
+      ['blame', '--porcelain', '-L', `${line},${line}`, '--', relPath],
       { cwd, stdio: ['pipe', 'pipe', 'pipe'] },
     ).toString();
 
@@ -31,6 +33,9 @@ function parseBlameOutput(output: string): GitBlameInfo | undefined {
   // First line: <hash> <orig-line> <final-line> [<num-lines>]
   const hash = lines[0].split(' ')[0];
   if (!hash || hash.length < 7) return undefined;
+
+  // Uncommitted lines start with 0000000
+  if (hash.startsWith('0000000')) return undefined;
 
   let author = '';
   let date = '';

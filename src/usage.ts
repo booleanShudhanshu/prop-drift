@@ -3,7 +3,6 @@ import { JsxUsage } from './types';
 
 /** Collect every JSX call site across the project. */
 export function collectJsxUsages(project: Project): Map<string, JsxUsage[]> {
-  // key: component name; value: list of call sites
   const usages = new Map<string, JsxUsage[]>();
 
   for (const sourceFile of project.getSourceFiles()) {
@@ -12,22 +11,32 @@ export function collectJsxUsages(project: Project): Map<string, JsxUsage[]> {
     sourceFile.forEachDescendant((node) => {
       if (!Node.isJsxOpeningElement(node) && !Node.isJsxSelfClosingElement(node)) return;
 
-      // Tag name — skip intrinsic elements (lowercase = HTML tag)
+      // Skip intrinsic elements (lowercase = HTML tag)
       const tagName = node.getTagNameNode().getText();
       if (!tagName || !/^[A-Z]/.test(tagName)) return;
 
-      const componentName = tagName.split('.').pop() ?? tagName; // handle Foo.Bar → Bar
+      const componentName = tagName.split('.').pop() ?? tagName; // Foo.Bar → Bar
 
       const propsUsed = new Set<string>();
       let hasSpreadProps = false;
 
-      const attrs = node.getAttributes();
-      for (const attr of attrs) {
+      for (const attr of node.getAttributes()) {
         if (Node.isJsxAttribute(attr)) {
           propsUsed.add(attr.getNameNode().getText());
         } else if (Node.isJsxSpreadAttribute(attr)) {
-          // {...someObj} — we can't know which keys this spreads, so mark conservatively
           hasSpreadProps = true;
+        }
+      }
+
+      // <Foo>children</Foo> passes `children` implicitly — avoid false positives
+      if (Node.isJsxOpeningElement(node)) {
+        const parent = node.getParent();
+        if (Node.isJsxElement(parent)) {
+          const hasChildren = parent.getJsxChildren().some((child) => {
+            if (Node.isJsxText(child)) return child.getText().trim().length > 0;
+            return true;
+          });
+          if (hasChildren) propsUsed.add('children');
         }
       }
 

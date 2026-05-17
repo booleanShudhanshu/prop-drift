@@ -58,15 +58,17 @@ Once installed as a dev dependency, add it to your `package.json` scripts:
 
 ```json
 "scripts": {
-  "check:props": "prop-drift ./src"
+  "check:props": "prop-drift ./src",
+  "check:props:blame": "prop-drift ./src --blame",
+  "check:props:ci": "prop-drift ./src --fail-on-dead"
 }
 ```
 
-Then run:
-
-```bash
-npm run check:props
-```
+> **Note:** npm swallows flags placed after the script name. Use `--` to forward extra flags:
+> ```bash
+> npm run check:props -- --blame   # works
+> npm run check:props --blame      # does NOT work
+> ```
 
 ## Usage
 
@@ -110,6 +112,17 @@ prop-drift ./src --tsconfig ./tsconfig.app.json
 
 # Exclude test fixtures
 prop-drift ./src --exclude "**/__fixtures__/**" "**/*.mock.tsx"
+```
+
+### Using with npm scripts
+
+When running via `npm run`, pass extra flags after `--`:
+
+```bash
+npm run check:props                    # plain scan
+npm run check:props -- --blame         # with git blame
+npm run check:props -- --required-only # required props only
+npm run check:props -- --json          # JSON output
 ```
 
 ## What gets analyzed

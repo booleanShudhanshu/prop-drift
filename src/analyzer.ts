@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import ts from 'typescript';
 import { Project } from 'ts-morph';
 import { extractComponents } from './extractor';
 import { getBlame, isGitRepo } from './git';
@@ -20,9 +21,8 @@ const DEFAULT_EXCLUDE = [
 ];
 
 function findTsConfig(cwd: string): string | undefined {
-  const candidates = ['tsconfig.json', 'tsconfig.app.json', 'tsconfig.base.json'];
-  for (const c of candidates) {
-    const full = path.join(cwd, c);
+  for (const candidate of ['tsconfig.json', 'tsconfig.app.json', 'tsconfig.base.json']) {
+    const full = path.join(cwd, candidate);
     if (fs.existsSync(full)) return full;
   }
   return undefined;
@@ -33,7 +33,6 @@ export async function analyze(opts: AnalyzeOptions = {}): Promise<AnalysisResult
   const exclude = [...DEFAULT_EXCLUDE, ...(opts.exclude ?? [])];
   const useBlame = opts.blame ?? false;
 
-  // ── Set up ts-morph Project ───────────────────────────────────────────────
   const tsconfigPath = opts.tsconfig
     ? path.resolve(opts.tsconfig)
     : findTsConfig(cwd);
@@ -46,10 +45,9 @@ export async function analyze(opts: AnalyzeOptions = {}): Promise<AnalysisResult
       skipAddingFilesFromTsConfig: false,
     });
   } else {
-    // No tsconfig found — add all TSX/TS files under cwd manually
     project = new Project({
       compilerOptions: {
-        jsx: 4 as any, // JsxEmit.ReactJSX
+        jsx: ts.JsxEmit.ReactJSX,
         allowJs: true,
       },
     });
@@ -61,16 +59,12 @@ export async function analyze(opts: AnalyzeOptions = {}): Promise<AnalysisResult
 
   // Remove excluded files
   for (const sourceFile of project.getSourceFiles()) {
-    const fp = sourceFile.getFilePath();
-    if (shouldExclude(fp, cwd, exclude)) {
+    if (shouldExclude(sourceFile.getFilePath(), cwd, exclude)) {
       project.removeSourceFile(sourceFile);
     }
   }
 
-  const sourceFiles = project.getSourceFiles();
-  const scannedFiles = sourceFiles.length;
-
-  // ── Extract & analyse ─────────────────────────────────────────────────────
+  const scannedFiles = project.getSourceFiles().length;
   const components = extractComponents(project);
   const jsxUsages = collectJsxUsages(project);
 
@@ -83,18 +77,15 @@ export async function analyze(opts: AnalyzeOptions = {}): Promise<AnalysisResult
   for (const component of components) {
     const usages = jsxUsages.get(component.name) ?? [];
 
-    // If the component is never used anywhere, skip — it might be a library export
-    // and we can't know what consumers do with it.
+    // Skip components never used — could be a library export
     if (usages.length === 0) continue;
 
-    // If ANY call site uses spread props, we can't safely analyze this component
-    const hasSpreads = usages.some((u) => u.hasSpreadProps);
-    if (hasSpreads) {
+    // Any spread call site means we can't safely analyze
+    if (usages.some((u) => u.hasSpreadProps)) {
       skippedComponents.push(component.name);
       continue;
     }
 
-    // Union of all props actually passed across every call site
     const everPassed = new Set<string>();
     for (const usage of usages) {
       for (const prop of usage.propsUsed) everPassed.add(prop);
@@ -102,7 +93,6 @@ export async function analyze(opts: AnalyzeOptions = {}): Promise<AnalysisResult
 
     for (const propDef of component.props) {
       totalPropsChecked++;
-
       if (opts.requiredOnly && propDef.optional) continue;
       if (everPassed.has(propDef.name)) continue;
 
@@ -125,7 +115,6 @@ export async function analyze(opts: AnalyzeOptions = {}): Promise<AnalysisResult
     }
   }
 
-  // Stable sort: by component name, then prop name
   deadProps.sort((a, b) =>
     a.component !== b.component
       ? a.component.localeCompare(b.component)
@@ -143,22 +132,18 @@ export async function analyze(opts: AnalyzeOptions = {}): Promise<AnalysisResult
 
 function shouldExclude(filePath: string, cwd: string, patterns: string[]): boolean {
   const rel = path.relative(cwd, filePath);
-  return patterns.some((pattern) => micromatch(rel, pattern));
+  return patterns.some((pattern) => matchGlob(rel, pattern));
 }
 
-/** Minimal glob matching without an extra dependency */
-function micromatch(filePath: string, pattern: string): boolean {
-  // Strip leading !
+function matchGlob(filePath: string, pattern: string): boolean {
   const negated = pattern.startsWith('!');
   const p = negated ? pattern.slice(1) : pattern;
-
-  const regex = globToRegex(p);
-  const matched = regex.test(filePath);
+  const matched = globToRegex(p).test(filePath);
   return negated ? !matched : matched;
 }
 
 function globToRegex(glob: string): RegExp {
-  let src = glob
+  const src = glob
     .replace(/\./g, '\\.')
     .replace(/\*\*\//g, '(.+/)?')
     .replace(/\*\*/g, '.*')
