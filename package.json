@@ -1,0 +1,45 @@
+{
+  "name": "prop-drift",
+  "version": "0.1.0",
+  "description": "Find dead props in your React codebase — props defined but never passed",
+  "keywords": [
+    "react",
+    "props",
+    "static-analysis",
+    "typescript",
+    "cli",
+    "dead-code"
+  ],
+  "author": "",
+  "license": "MIT",
+  "bin": {
+    "prop-drift": "./dist/cli.js"
+  },
+  "main": "./dist/analyzer.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/cli.ts",
+    "check": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json",
+    "check:blame": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json --blame",
+    "check:json": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json --json",
+    "prepublishOnly": "npm run build"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "dependencies": {
+    "chalk": "^4.1.2",
+    "cli-table3": "^0.6.3",
+    "commander": "^11.1.0",
+    "ts-morph": "^21.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.41",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
