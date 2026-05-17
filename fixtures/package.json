@@ -1,0 +1,11 @@
+{
+  "name": "prop-drift-fixtures",
+  "version": "1.0.0",
+  "description": "Sample React app used to test prop-drift",
+  "private": true,
+  "dependencies": {
+    "react": "^18.2.0",
+    "@types/react": "^18.2.0",
+    "typescript": "^5.3.3"
+  }
+}
