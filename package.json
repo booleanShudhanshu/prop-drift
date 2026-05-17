@@ -17,12 +17,12 @@
   },
   "main": "./dist/analyzer.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && chmod +x dist/cli.js",
+    "prepare": "npm run build",
     "dev": "ts-node src/cli.ts",
     "check": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json",
     "check:blame": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json --blame",
-    "check:json": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json --json",
-    "prepublishOnly": "npm run build"
+    "check:json": "ts-node src/cli.ts fixtures/src --tsconfig fixtures/tsconfig.json --json"
   },
   "files": [
     "dist",

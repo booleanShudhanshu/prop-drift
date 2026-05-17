@@ -1,10 +1,19 @@
 # prop-drift
 
+[![npm version](https://img.shields.io/npm/v/prop-drift.svg)](https://www.npmjs.com/package/prop-drift)
+[![npm downloads](https://img.shields.io/npm/dm/prop-drift.svg)](https://www.npmjs.com/package/prop-drift)
+[![license](https://img.shields.io/npm/l/prop-drift.svg)](LICENSE)
+
 > Find props defined in React components that are never passed by any caller.
 
-```
-$ npx prop-drift ./src
+## Quick start
 
+```bash
+npm install -g prop-drift
+prop-drift ./src
+```
+
+```
 prop-drift — dead props detector
 Scanned 48 files · 12 components · 94 props
 
@@ -15,7 +24,7 @@ Scanned 48 files · 12 components · 94 props
 │               │ iconRight    │ ReactNode│ optional│ src/Button.tsx:9             │
 │  → src/Button.tsx:4                                                              │
 ├───────────────┼──────────────┼─────────┼──────────┼──────────────────────────────┤
-│ Modal         │ onBackdropClick│ () => void│required│ src/Modal.tsx:14          │
+│ Modal         │ onBackdropClick│ () => void│optional│ src/Modal.tsx:14          │
 │  → src/Modal.tsx:20                                                              │
 └───────────────┴──────────────┴─────────┴──────────┴──────────────────────────────┘
 
@@ -37,12 +46,26 @@ Scanned 48 files · 12 components · 94 props
 ## Installation
 
 ```bash
-# Use directly (no install)
-npx prop-drift ./src
-
-# Or install globally
+# Install globally
 npm install -g prop-drift
 prop-drift ./src
+
+# Install as a dev dependency
+npm install -D prop-drift
+```
+
+Once installed as a dev dependency, add it to your `package.json` scripts:
+
+```json
+"scripts": {
+  "check:props": "prop-drift ./src"
+}
+```
+
+Then run:
+
+```bash
+npm run check:props
 ```
 
 ## Usage
@@ -56,7 +79,7 @@ Arguments:
 Options:
   -t, --tsconfig <path> Path to tsconfig.json (auto-detected if omitted)
   -e, --exclude <globs> Additional glob patterns to exclude
-  --blame               Show git blame info for each dead prop
+  --blame               Show git blame info (last commit) for each dead prop
   --required-only       Only report required (non-optional) dead props
   --json                Output results as JSON
   --fail-on-dead        Exit with code 1 if dead props are found (for CI)
@@ -70,7 +93,7 @@ Options:
 # Scan src/ directory
 prop-drift ./src
 
-# Show git blame for each dead prop
+# Show who last touched each dead prop
 prop-drift ./src --blame
 
 # Only care about required (non-optional) dead props
@@ -81,6 +104,9 @@ prop-drift ./src --fail-on-dead
 
 # JSON output for custom tooling
 prop-drift ./src --json > dead-props.json
+
+# Use a specific tsconfig
+prop-drift ./src --tsconfig ./tsconfig.app.json
 
 # Exclude test fixtures
 prop-drift ./src --exclude "**/__fixtures__/**" "**/*.mock.tsx"
@@ -161,7 +187,7 @@ Add to your CI pipeline to prevent dead props from accumulating:
 ```yaml
 # GitHub Actions example
 - name: Check for dead props
-  run: npx prop-drift ./src --required-only --fail-on-dead
+  run: prop-drift ./src --required-only --fail-on-dead
 ```
 
 ## Limitations
